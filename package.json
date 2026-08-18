@@ -1,0 +1,13 @@
+{
+  "name": "experience-booking",
+  "version": "1.0.0",
+  "description": "体验预约填报（前端 + Node 后端，数据统一存服务器）",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>体验预约填报</title>
+<!-- 二维码库（联网时生效，离线则显示网址文本） -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<!-- Excel 导出库（联网时生成真正 .xlsx，离线自动回退为 CSV） -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --sky:#7ec8ff; --mint:#9be7c4; --sun:#ffe08a; --pink:#ffb3c8;
+    --grape:#c9a7ff; --ink:#4a4a6a; --card:#ffffff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{
+    margin:0; font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 12% 10%, #fff6c2 0 12%, transparent 40%),
+      radial-gradient(circle at 88% 8%, #ffd6e7 0 12%, transparent 40%),
+      radial-gradient(circle at 80% 90%, #c7f0ff 0 14%, transparent 42%),
+      radial-gradient(circle at 15% 85%, #d8ffe6 0 14%, transparent 42%),
+      linear-gradient(160deg,#eaf6ff 0%,#fef6ff 100%);
+    min-height:100vh; padding:18px 14px 40px;
+  }
+  .wrap{max-width:520px; margin:0 auto;}
+  .hero{
+    background:linear-gradient(135deg,var(--sky),var(--grape));
+    border-radius:28px; padding:20px 18px; color:#fff; text-align:center;
+    box-shadow:0 10px 24px rgba(120,140,255,.28);
+  }
+  .hero h1{
+    margin:0 0 6px; font-size:26px; font-weight:800; letter-spacing:1px;
+    text-shadow:0 2px 0 rgba(0,0,0,.08);
+  }
+  .hero .remind{
+    margin:0; font-size:15px; line-height:1.5; opacity:.96;
+    background:rgba(255,255,255,.2); border-radius:14px; padding:8px 12px;
+  }
+  /* 可编辑的标题与提醒：外观像文字，点击即可改 */
+  .edit-title{
+    width:100%; border:none; background:transparent; color:#fff; text-align:center;
+    font-size:26px; font-weight:800; letter-spacing:1px; outline:none;
+    text-shadow:0 2px 0 rgba(0,0,0,.08); font-family:inherit;
+  }
+  .edit-remind{
+    width:100%; border:none; background:rgba(255,255,255,.2); color:#fff; text-align:center;
+    font-size:15px; line-height:1.5; outline:none; border-radius:14px; padding:8px 12px;
+    font-family:inherit; resize:none;
+  }
+  .edit-hint{font-size:11px; opacity:.8; margin-top:6px;}
+
+  .card{
+    background:var(--card); border-radius:24px; padding:18px 16px; margin-top:16px;
+    box-shadow:0 8px 20px rgba(120,140,255,.16); border:3px solid #fff;
+  }
+  .qr-card{text-align:center;}
+  .qr-box{
+    width:170px; height:170px; margin:8px auto; border-radius:18px;
+    background:#fff; display:flex; align-items:center; justify-content:center;
+    border:3px dashed var(--sky); overflow:hidden;
+  }
+  .qr-url{font-size:12px; color:#7a7a9a; word-break:break-all; margin-top:4px;}
+  .qr-note{font-size:11px; color:#9a9ab5; margin-top:6px;}
+
+  .sec-title{
+    font-size:17px; font-weight:800; margin:0 0 12px; display:flex; align-items:center; gap:6px;
+  }
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:14px; font-weight:700; margin-bottom:6px;}
+  .field label .req{color:#ff5b7f;}
+  .hint{font-size:12px; color:#8a8ab0; margin-top:5px;}
+  input[type=text],input[type=tel],select{
+    width:100%; padding:13px 14px; font-size:16px; border-radius:16px;
+    border:2px solid #e3e8ff; background:#f7f9ff; outline:none; color:var(--ink);
+    font-family:inherit;
+  }
+  input:focus,select:focus{border-color:var(--sky); background:#fff;}
+  .readonly{
+    background:#f0f3ff; border-style:dashed; color:#6b6b8f; font-weight:700;
+  }
+  .btn{
+    width:100%; padding:15px; font-size:17px; font-weight:800; border:none; border-radius:18px;
+    cursor:pointer; color:#fff; font-family:inherit;
+    background:linear-gradient(135deg,var(--pink),var(--grape));
+    box-shadow:0 6px 16px rgba(255,120,180,.35); transition:transform .08s;
+  }
+  .btn:active{transform:scale(.98);}
+  .btn-green{background:linear-gradient(135deg,var(--mint),var(--sky)); box-shadow:0 6px 16px rgba(100,200,180,.35);}
+  .btn-ghost{background:#eef1ff; color:#6a6a9a; box-shadow:none;}
+
+  .success{
+    text-align:center; padding:26px 16px; border-radius:24px;
+    background:linear-gradient(135deg,#eafff3,#e8f6ff);
+    border:3px solid var(--mint);
+  }
+  .success .emoji{font-size:46px;}
+  .success p{font-size:16px; font-weight:700; line-height:1.6; margin:10px 0 0;}
+
+  .toggle{display:flex; justify-content:space-between; align-items:center; cursor:pointer;}
+  .rec-table{width:100%; border-collapse:collapse; margin-top:10px; font-size:13px;}
+  .rec-table th,.rec-table td{border:1px solid #e6e9ff; padding:7px 6px; text-align:center;}
+  .rec-table th{background:#f2f5ff; font-weight:700;}
+  .rec-table tr:nth-child(even){background:#fafbff;}
+  .empty{color:#aaa; text-align:center; padding:14px; font-size:14px;}
+  .toast{
+    position:fixed; left:50%; top:18%; transform:translateX(-50%);
+    background:rgba(74,74,106,.95); color:#fff; padding:12px 18px; border-radius:14px;
+    font-size:14px; font-weight:700; z-index:99; max-width:90%; text-align:center;
+    box-shadow:0 6px 18px rgba(0,0,0,.2); opacity:0; transition:opacity .25s; pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+  .foot{text-align:center; font-size:11px; color:#aab; margin-top:18px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- 顶部：可编辑的预约标题与提醒（正上方两个文档编辑口） -->
+  <div class="hero">
+    <input class="edit-title" id="titleInput" placeholder="点击填写预约标题" />
+    <textarea class="edit-remind" id="remindInput" rows="2" placeholder="点击填写提醒语（如：请携带身份证）"></textarea>
+    <div class="edit-hint">↑ 标题与提醒可直接点击修改，自动保存</div>
+  </div>
+
+  <!-- 二维码 -->
+  <div class="card qr-card">
+    <div class="sec-title">📱 扫码填写</div>
+    <div class="qr-box" id="qrBox"></div>
+    <div class="qr-url" id="qrUrl"></div>
+    <div class="qr-note">将本页地址生成二维码，他人扫码即可填写。若地址为 file:// 本地路径，请先部署到可访问网址。</div>
+  </div>
+
+  <!-- 填写表单 -->
+  <div class="card" id="formCard">
+    <div class="sec-title">✏️ 填写预约信息</div>
+    <div class="field">
+      <label>日期</label>
+      <input type="text" id="dateField" class="readonly" readonly />
+    </div>
+    <div class="field">
+      <label>姓名 <span class="req">*</span></label>
+      <input type="text" id="nameField" placeholder="请输入您的姓名" maxlength="20" />
+    </div>
+    <div class="field">
+      <label>手机号 <span class="req">*</span></label>
+      <input type="tel" id="phoneField" placeholder="请输入11位手机号" maxlength="11" inputmode="numeric" />
+    </div>
+    <div class="field">
+      <label>预约时间 <span class="req">*</span></label>
+      <select id="timeField"><option value="">— 请选择预约时间 —</option></select>
+      <div class="hint" id="timeHint"></div>
+    </div>
+    <div class="field">
+      <label>截止时间（自动）</label>
+      <input type="text" id="endField" class="readonly" placeholder="选择预约时间后自动计算" readonly />
+    </div>
+    <button class="btn" id="submitBtn">🎉 提交预约</button>
+  </div>
+
+  <!-- 提交成功 -->
+  <div class="card success" id="successCard" style="display:none;">
+    <div class="emoji">🎊</div>
+    <p>恭喜您预约成功，请在体验时间开始前3分钟到该位置等候。感谢您的配合。</p>
+    <button class="btn btn-green" id="againBtn" style="margin-top:16px;">再填写一个</button>
+  </div>
+
+  <!-- 预约记录管理 -->
+  <div class="card">
+    <div class="toggle" id="recToggle">
+      <div class="sec-title" style="margin:0;">📒 预约记录（管理员）</div>
+      <span id="recArrow">▾</span>
+    </div>
+    <div id="recBody">
+      <div id="recList"></div>
+      <div style="display:flex; gap:10px; margin-top:12px;">
+        <button class="btn btn-green" id="exportBtn" style="flex:1;">⬇️ 下载Excel</button>
+        <button class="btn btn-ghost" id="clearBtn" style="flex:1;">🗑️ 清空本机</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="foot">数据由服务器统一存储 · 多人扫码填写共享同一份预约</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DURATION = 12; // 单次体验时长(分钟)
+
+/* ---------- 工具 ---------- */
+function todayStr(){
+  const d = new Date();
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`;
+}
+function pad(n){ return String(n).padStart(2,'0'); }
+function addMinutes(hhmm, add){
+  let [h,m] = hhmm.split(':').map(Number);
+  let total = h*60 + m + add;
+  total = ((total % 1440) + 1440) % 1440; // 跨日回绕
+  return `${pad(Math.floor(total/60))}:${pad(total%60)}`;
+}
+function toMin(hhmm){ const [h,m] = hhmm.split(':').map(Number); return h*60 + m; }
+
+// 根据日期计算营业时间窗口 [open, close]
+function getBusinessWindow(dateStr){
+  const [Y,M,D] = dateStr.split('-').map(Number);
+  const w = new Date(Y, M-1, D).getDay(); // 0=周日 .. 6=周六
+  const inWinter = (M >= 9) || (M <= 5);   // 9.1 ~ 5.31
+  // 冬季周五/周六 或 夏季(6.1~8.31) => 21:20；冬季周日~周四 => 20:50
+  const close = (inWinter && !(w === 5 || w === 6)) ? '20:50' : '21:20';
+  return { open:'09:30', close };
+}
+
+// 判断某时间是否不可预约：已被占用，或落在某条记录的「截止时间+3分钟准备缓冲」内
+function timeUnavailable(t, date){
+  if(!t) return false;
+  const startMin = toMin(t);
+  return records.some(r => {
+    if(r.date !== date) return false;
+    if(r.time === t) return true;                  // 已被占用
+    const bufEnd = toMin(r.endTime) + 3;           // 上一条截止时间 + 3分钟
+    return startMin < bufEnd && (startMin + DURATION) > toMin(r.time);
+  });
+}
+
+// 按当天营业窗口动态生成时间下拉（每15分钟一档）
+function fillTimeOptions(){
+  const { open, close } = getBusinessWindow(todayStr());
+  let html = '<option value="">— 请选择预约时间 —</option>';
+  const start = toMin(open), end = toMin(close);
+  for(let t = start; t <= end; t += 15){
+    const v = pad(Math.floor(t/60)) + ':' + pad(t % 60);
+    html += `<option value="${v}">${v}</option>`;
+  }
+  timeSel.innerHTML = html;
+  const hint = document.getElementById('timeHint');
+  if(hint) hint.textContent = `今日可预约时间：${open} ~ ${close}`;
+}
+function maskName(name){
+  const n = (name||'').trim();
+  if(n.length <= 1) return n;
+  if(n.length === 2) return n[0] + '*';
+  return n[0] + '*'.repeat(n.length-2) + n[n.length-1];
+}
+function maskPhone(p){
+  p = (p||'').trim();
+  if(p.length !== 11) return p;
+  return p.slice(0,3) + '****' + p.slice(7);
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._t); t._t = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* ---------- 数据（后端 API） ---------- */
+let records = [];   // 服务器返回的预约记录
+let cfg = {};       // 服务器返回的运营配置（标题/提醒）
+async function fetchRecords(){
+  try{ const r = await fetch('/api/records'); const j = await r.json(); if(j.ok) records = j.records || []; }catch(e){}
+  renderRecords();
+}
+async function fetchConfig(){
+  try{
+    const r = await fetch('/api/config'); const j = await r.json();
+    if(j.ok){ cfg = j.config || {}; document.getElementById('titleInput').value = cfg.title || ''; document.getElementById('remindInput').value = cfg.reminder || ''; }
+  }catch(e){}
+}
+async function saveConfig(){
+  cfg.title = document.getElementById('titleInput').value;
+  cfg.reminder = document.getElementById('remindInput').value;
+  try{ await fetch('/api/config', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(cfg)}); }catch(e){}
+}
+
+/* ---------- 初始化 ---------- */
+document.getElementById('dateField').value = todayStr();
+fetchConfig();
+fetchRecords();
+
+// 标题/提醒自动保存（存到服务器，扫码人可见）
+document.getElementById('titleInput').addEventListener('input', saveConfig);
+document.getElementById('remindInput').addEventListener('input', saveConfig);
+
+// 时间下拉：按当天营业窗口动态生成，每15分钟一档
+const timeSel = document.getElementById('timeField');
+fillTimeOptions();
+timeSel.addEventListener('change', ()=>{
+  const t = timeSel.value;
+  document.getElementById('endField').value = t ? addMinutes(t,DURATION) : '';
+  if(t && timeUnavailable(t, todayStr())){
+    toast('您预约的时间不可用，请重新填写');
+    timeSel.value = '';
+    document.getElementById('endField').value = '';
+  }
+});
+
+// 手机号仅允许数字
+document.getElementById('phoneField').addEventListener('input', e=>{
+  e.target.value = e.target.value.replace(/\D/g,'').slice(0,11);
+});
+
+/* ---------- 提交 ---------- */
+document.getElementById('submitBtn').addEventListener('click', async ()=>{
+  const name = document.getElementById('nameField').value.trim();
+  const phone = document.getElementById('phoneField').value.trim();
+  const time = timeSel.value;
+  const date = todayStr();
+
+  if(!name){ toast('请填写姓名'); return; }
+  if(!/^\d{11}$/.test(phone)){ toast('请填写正确的11位手机号'); return; }
+  if(!time){ toast('请选择预约时间'); return; }
+
+  // 前端预校验（服务器为最终裁决）
+  if(timeUnavailable(time, date)){
+    toast('您预约的时间不可用，请重新填写'); timeSel.value=''; document.getElementById('endField').value=''; return;
+  }
+  if(records.some(r => r.date === date && r.phone === phone)){
+    toast('该手机号今日已预约，每人每天仅可预约1次'); return;
+  }
+
+  try{
+    const r = await fetch('/api/submit', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({name,phone,date,time})});
+    const j = await r.json();
+    if(!j.ok){
+      toast(j.msg || '提交失败，请重试');
+      if(/时间不可用/.test(j.msg||'')){ timeSel.value=''; document.getElementById('endField').value=''; }
+      return;
+    }
+  }catch(e){ toast('网络异常，提交失败'); return; }
+
+  document.getElementById('nameField').value='';
+  document.getElementById('phoneField').value='';
+  timeSel.value=''; document.getElementById('endField').value='';
+  document.getElementById('formCard').style.display = 'none';
+  document.getElementById('successCard').style.display = 'block';
+  fetchRecords();
+});
+
+document.getElementById('againBtn').addEventListener('click', ()=>{
+  document.getElementById('nameField').value='';
+  document.getElementById('phoneField').value='';
+  timeSel.value=''; document.getElementById('endField').value='';
+  document.getElementById('successCard').style.display='none';
+  document.getElementById('formCard').style.display='block';
+});
+
+/* ---------- 记录展示 ---------- */
+function renderRecords(){
+  const data = records.slice().reverse();
+  const box = document.getElementById('recList');
+  if(data.length === 0){ box.innerHTML = '<div class="empty">暂无预约记录</div>'; return; }
+  let html = '<table class="rec-table"><tr><th>姓名</th><th>手机号</th><th>日期</th><th>预约</th><th>截止</th></tr>';
+  data.forEach(r=>{
+    html += `<tr><td>${maskName(r.name)}</td><td>${maskPhone(r.phone)}</td><td>${r.date}</td><td>${r.time}</td><td>${r.endTime}</td></tr>`;
+  });
+  html += '</table>';
+  box.innerHTML = html;
+}
+renderRecords();
+
+/* 记录折叠 */
+document.getElementById('recToggle').addEventListener('click', ()=>{
+  const b = document.getElementById('recBody');
+  const a = document.getElementById('recArrow');
+  const hide = b.style.display === 'none';
+  b.style.display = hide ? 'block' : 'none';
+  a.textContent = hide ? '▾' : '▸';
+});
+
+/* ---------- 导出 Excel（从服务器拉取真实数据） ---------- */
+document.getElementById('exportBtn').addEventListener('click', async ()=>{
+  let data = [];
+  try{ const r = await fetch('/api/records'); const j = await r.json(); if(j.ok) data = j.records || []; }catch(e){}
+  if(data.length === 0){ toast('暂无数据可导出'); return; }
+  const header = ['姓名','手机号','日期','预约时间','截止时间','提交时间'];
+  const rows = data.map(r => [r.name, r.phone, r.date, r.time, r.endTime, r.createdAt]);
+
+  if(window.XLSX){
+    const ws = XLSX.utils.aoa_to_sheet([header, ...rows]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, '预约记录');
+    XLSX.writeFile(wb, `预约记录_${todayStr()}.xlsx`);
+  } else {
+    // 离线回退：CSV（UTF-8 BOM，Excel 可直接打开）
+    const esc = v => '"' + String(v).replace(/"/g,'""') + '"';
+    let csv = '﻿' + header.map(esc).join(',') + '\n';
+    rows.forEach(r => csv += r.map(esc).join(',') + '\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `预约记录_${todayStr()}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+});
+
+/* 清空服务器记录（管理员） */
+document.getElementById('clearBtn').addEventListener('click', async ()=>{
+  if(!confirm('确定清空服务器上所有预约记录？此操作不可恢复。')) return;
+  try{
+    const r = await fetch('/api/clear', {method:'POST'}); const j = await r.json();
+    if(j.ok){ records = []; renderRecords(); toast('已清空全部记录'); }
+  }catch(e){ toast('清空失败'); }
+});
+
+/* ---------- 二维码 ---------- */
+(function(){
+  const url = location.href;
+  document.getElementById('qrUrl').textContent = '当前地址：' + url;
+  const box = document.getElementById('qrBox');
+  if(window.QRCode){
+    new QRCode(box, {text:url, width:160, height:160, colorDark:'#4a4a6a', colorLight:'#ffffff', correctLevel:QRCode.CorrectLevel.M});
+  } else {
+    box.innerHTML = '<div style="font-size:12px;color:#888;padding:10px;">二维码库未加载（离线），请复制上方地址分享。</div>';
+  }
+})();
+</script>
+</body>
+</html>
