@@ -64,6 +64,8 @@
   }
   .qr-url{font-size:12px; color:#7a7a9a; word-break:break-all; margin-top:4px;}
   .qr-note{font-size:11px; color:#9a9ab5; margin-top:6px;}
+  .qr-warn{font-size:12px; color:#d97706; background:#fff7ed; border:1px solid #fed7aa; border-radius:10px; padding:6px 8px; margin-top:8px; line-height:1.5;}
+  .qr-warn strong{color:#b45309;}
 
   .sec-title{
     font-size:17px; font-weight:800; margin:0 0 12px; display:flex; align-items:center; gap:6px;
@@ -170,6 +172,7 @@
     <div class="qr-box" id="qrBox"></div>
     <div class="qr-url" id="qrUrl"></div>
     <div class="qr-note">将此二维码展示给体验者，他们扫码即可填写。手机端会自动隐藏此区。</div>
+    <div class="qr-warn">⚠️ 微信扫不开？请用<strong>支付宝</strong>或<strong>手机相机</strong>扫码（微信会拦截外部链接）。</div>
   </div>
 
   <!-- 预约记录管理（仅电脑端显示） -->
@@ -414,7 +417,10 @@ document.getElementById('clearBtn').addEventListener('click', async ()=>{
 
 /* ---------- 二维码 ---------- */
 (function(){
-  const url = location.href;
+  // 二维码编码的固定公网地址：无论在哪台设备打开本页，生成的二维码都指向这个可公网访问的地址
+  // 如更换部署平台（Railway/Render/云开发等），只改这里的 DEPLOY_URL 即可
+  const DEPLOY_URL = 'https://yuyue-production.up.railway.app/';
+  const url = DEPLOY_URL;
   document.getElementById('qrUrl').textContent = '当前地址：' + url;
   const box = document.getElementById('qrBox');
   if(window.QRCode){
