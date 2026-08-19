@@ -154,4 +154,8 @@ const server=http.createServer((req,res)=>{
   serveStatic(req,res);
 });
 
-server.listen(PORT,()=>console.log('预约填报服务已启动: http://localhost:'+PORT));
+const HOST = '0.0.0.0';
+server.listen(PORT, HOST, () => {
+  console.log('READY pid=' + process.pid + ' port=' + PORT + ' host=' + HOST);
+  console.log('boot ok at http://localhost:' + PORT);
+});
