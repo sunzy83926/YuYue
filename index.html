@@ -113,6 +113,11 @@
   }
   .toast.show{opacity:1;}
   .foot{text-align:center; font-size:11px; color:#aab; margin-top:18px;}
+  /* 手机端：隐藏二维码与管理员记录（扫码人不需要看自己），让填表直接出现在最上方 */
+  @media (max-width: 768px){
+    .desktop-only{display:none !important;}
+    .wrap{padding-bottom:80px;}
+  }
 </style>
 </head>
 <body>
@@ -125,15 +130,7 @@
     <div class="edit-hint">↑ 标题与提醒可直接点击修改，自动保存</div>
   </div>
 
-  <!-- 二维码 -->
-  <div class="card qr-card">
-    <div class="sec-title">📱 扫码填写</div>
-    <div class="qr-box" id="qrBox"></div>
-    <div class="qr-url" id="qrUrl"></div>
-    <div class="qr-note">将本页地址生成二维码，他人扫码即可填写。若地址为 file:// 本地路径，请先部署到可访问网址。</div>
-  </div>
-
-  <!-- 填写表单 -->
+  <!-- 填写表单（手机端第一个就看到它） -->
   <div class="card" id="formCard">
     <div class="sec-title">✏️ 填写预约信息</div>
     <div class="field">
@@ -167,8 +164,16 @@
     <button class="btn btn-green" id="againBtn" style="margin-top:16px;">再填写一个</button>
   </div>
 
-  <!-- 预约记录管理 -->
-  <div class="card">
+  <!-- 二维码（仅管理员在电脑端使用，手机端隐藏） -->
+  <div class="card qr-card desktop-only">
+    <div class="sec-title">📱 扫码填写</div>
+    <div class="qr-box" id="qrBox"></div>
+    <div class="qr-url" id="qrUrl"></div>
+    <div class="qr-note">将此二维码展示给体验者，他们扫码即可填写。手机端会自动隐藏此区。</div>
+  </div>
+
+  <!-- 预约记录管理（仅电脑端显示） -->
+  <div class="card desktop-only">
     <div class="toggle" id="recToggle">
       <div class="sec-title" style="margin:0;">📒 预约记录（管理员）</div>
       <span id="recArrow">▾</span>
